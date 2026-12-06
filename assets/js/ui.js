@@ -1,222 +1,167 @@
-// Shared building blocks: escaping, icons, image slots, header, footer, mobile bar.
-import * as S from "./site.js";
+// Vanilla ports of components/v1/blocks.js, Logo.js and shared/ImageSlot.js + icons.js.
+// Markup and class names match the original exactly, so the original stylesheet applies unchanged.
+import { MANIFEST } from "./image-manifest.js";
+import { t } from "./content/i18n.js";
+import { whatsappLink } from "./site.js";
 
 /* ---------- escaping ---------- */
 export const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-export const attr = (v) => esc(v);
 
-/* ---------- links ---------- */
-// Every internal path is built here, so the language prefix is never forgotten.
-export const path = (lang, p = "") => {
-  const clean = String(p).replace(/^\/+|\/+$/g, "");
-  const base = lang === "ar" ? "/ar" : "";
-  return clean ? `${base}/${clean}` : base || "/";
+/* ---------- links (components/v1/links.js) ---------- */
+export const link = (biz, path = "/") => {
+  const base = biz.lang === "ar" ? "/ar" : "";
+  return path === "/" ? base || "/" : `${base}${path}`;
+};
+export function otherLanguagePath(biz, pathname) {
+  if (biz.lang === "ar") return pathname.replace(/^\/ar(?=\/|$)/, "") || "/";
+  return `/ar${pathname === "/" ? "" : pathname}`;
+}
+export const NAV = [
+  { path: "/services", key: "services" },
+  { path: "/about", key: "about" },
+  { path: "/how-it-works", key: "how" },
+  { path: "/areas", key: "areas" },
+  { path: "/faq", key: "faq" },
+  { path: "/contact", key: "contact" },
+];
+
+/* ---------- ImageSlot ---------- */
+const EXT = [".jpg", ".jpeg", ".png", ".webp", ".avif", ".gif"];
+const byName = new Map();
+for (const file of MANIFEST) {
+  const dot = file.lastIndexOf(".");
+  if (EXT.includes(file.slice(dot).toLowerCase())) byName.set(file.slice(0, dot).toLowerCase(), file);
+}
+// Content names images "v1/hero"; the files live flat in assets/images.
+const key = (name) => String(name).replace(/^v1\//, "").toLowerCase();
+export const imageExists = (name) => byName.has(key(name));
+const findImage = (name) => {
+  const f = byName.get(key(name));
+  return f ? `/assets/images/${encodeURIComponent(f)}` : null;
 };
 
-/* ---------- icons ---------- */
-// Every icon carries its own size, so it can never balloon in a context that forgot to style it.
-// Explicit px rules in the stylesheet (.iconbtn svg, .mbar a svg, ...) still win.
-const svg = (d, extra = "") => `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${extra}>${d}</svg>`;
-export const ICON = {
-  phone: svg('<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/>'),
-  whatsapp: `<svg class="ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.5 15.3L2 22l4.8-1.4A10 10 0 1 0 12 2zm0 2a8 8 0 0 1 0 16 8 8 0 0 1-4.2-1.2l-.4-.2-2.5.7.7-2.4-.3-.4A8 8 0 0 1 12 4zm-3.1 4c-.2 0-.5.1-.7.4-.3.3-.8.9-.8 1.9 0 1 .7 2 1 2.4.3.4 1.5 2.3 3.7 3.2 1.8.7 2.2.6 2.6.5.5 0 1.4-.6 1.6-1.1.2-.6.2-1 .1-1.1l-1.6-.8c-.2-.1-.4-.1-.5.1l-.6.8c-.1.2-.3.2-.5.1a6 6 0 0 1-1.8-1.1 6.6 6.6 0 0 1-1.2-1.6c-.1-.2 0-.3.1-.4l.5-.6c.1-.2.1-.3 0-.5l-.7-1.7c-.2-.4-.4-.4-.5-.4h-.2z"/></svg>`,
-  pin: svg('<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/>'),
-  clock: svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>'),
-  card: svg('<rect x="2" y="5" width="20" height="14" rx="2.5"/><path d="M2 10h20"/>'),
-  sun: svg('<circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.4M12 19.6V22M2 12h2.4M19.6 12H22M4.9 4.9l1.7 1.7M17.4 17.4l1.7 1.7M19.1 4.9l-1.7 1.7M6.6 17.4l-1.7 1.7"/>'),
-  moon: svg('<path d="M20.5 14.3A8.6 8.6 0 0 1 9.7 3.5 8.8 8.8 0 1 0 20.5 14.3z"/>'),
-  menu: svg('<path d="M4 7h16M4 12h16M4 17h16"/>'),
-  close: svg('<path d="M6 6l12 12M18 6L6 18"/>'),
-  chevron: svg('<path d="M6 9l6 6 6-6"/>'),
-  globe: svg('<circle cx="12" cy="12" r="9"/><path d="M3.5 9h17M3.5 15h17M12 3a14 14 0 0 1 0 18 14 14 0 0 1 0-18z"/>'),
-  spark: svg('<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/>'),
-  quote: svg('<path d="M5 3h10l4 4v14H5z"/><path d="M15 3v4h4M9 13h6M9 17h4"/>'),
+export function imageSlot(name, label, { className = "", style = "", fallback, optional = false, priority = false } = {}) {
+  const src = findImage(name) || (fallback && findImage(fallback));
+  if (!src && optional) return "";
+  const body = src
+    ? `<img src="${esc(src)}" alt="${esc(label)}" loading="${priority ? "eager" : "lazy"}"${priority ? ' fetchpriority="high"' : ""}>`
+    : `<div class="image-slot__placeholder"><span>${esc(label)}</span><small>images/${esc(name)}</small></div>`;
+  return `<div class="image-slot ${esc(className)}"${style ? ` style="${esc(style)}"` : ""}>${body}</div>`;
+}
+
+/* ---------- icons (components/shared/icons.js) ---------- */
+export const WhatsAppIcon = (size = 18) =>
+  `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm0 18.15c-1.48 0-2.93-.4-4.2-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.2 8.2 0 0 1-1.26-4.38c0-4.54 3.7-8.24 8.25-8.24 4.54 0 8.24 3.7 8.24 8.24 0 4.55-3.7 8.24-8.24 8.24zm4.52-6.16c-.25-.12-1.47-.72-1.69-.81-.23-.08-.39-.12-.56.12-.17.25-.64.81-.78.97-.14.17-.29.19-.54.06-.25-.12-1.05-.39-1.99-1.23-.74-.66-1.23-1.47-1.38-1.72-.14-.25-.02-.38.11-.51.11-.11.25-.29.37-.43.12-.14.17-.25.25-.41.08-.17.04-.31-.02-.43-.06-.12-.56-1.34-.76-1.84-.2-.48-.41-.42-.56-.43h-.48c-.17 0-.43.06-.66.31-.23.25-.86.85-.86 2.07 0 1.22.89 2.4 1.01 2.56.12.17 1.75 2.67 4.23 3.74.59.26 1.05.41 1.41.52.59.19 1.13.16 1.56.1.48-.07 1.47-.6 1.67-1.18.21-.58.21-1.07.14-1.18-.06-.1-.22-.16-.47-.28z"/></svg>`;
+export const PhoneIcon = (size = 18) =>
+  `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg>`;
+export const GlobeIcon = () =>
+  `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9c-2.6-2.6-3.8-5.6-3.8-9S9.4 5.6 12 3z"/></svg>`;
+export const SunIcon = () =>
+  `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>`;
+export const MoonIcon = () =>
+  `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7z"/></svg>`;
+
+/* ---------- logo (components/v1/logo-marks.js, LOGO_MARK = "sparkle") ---------- */
+const star = (x, y, r) => `M${x} ${y - r}C${x + r * 0.18} ${y - r * 0.18} ${x + r * 0.18} ${y - r * 0.18} ${x + r} ${y}C${x + r * 0.18} ${y + r * 0.18} ${x + r * 0.18} ${y + r * 0.18} ${x} ${y + r}C${x - r * 0.18} ${y + r * 0.18} ${x - r * 0.18} ${y + r * 0.18} ${x - r} ${y}C${x - r * 0.18} ${y - r * 0.18} ${x - r * 0.18} ${y - r * 0.18} ${x} ${y - r}Z`;
+export const markSvg = (id = "lm") =>
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#14c2b2"/><stop offset="1" stop-color="#0a8f84"/></linearGradient></defs><rect width="48" height="48" rx="13" fill="url(#${id})"/><path d="${star(22, 26, 14)}" fill="#fff"/><path d="${star(36, 12, 5)}" fill="#fff"/><path d="${star(37, 34, 3)}" fill="#fff" opacity=".85"/></svg>`;
+
+export const logo = (biz, href, className = "") => {
+  const inner = `<span class="logo__mark" style="--mark:44px" aria-hidden="true">${markSvg()}</span>
+    <span class="logo__text"><span class="logo__name">${esc(biz.name)}</span><span class="logo__suffix">${esc(biz.suffix)}</span></span>`;
+  const attrs = `class="logo ${esc(className)}" title="${esc(biz.name)} ${esc(biz.suffix)}"`;
+  return href ? `<a href="${esc(href)}" data-link ${attrs}>${inner}</a>` : `<span ${attrs}>${inner}</span>`;
 };
 
-// The logo mark: a water drop with a sparkle, in the brand gradient.
-export const logoMark = `<svg class="ico logo__ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.2c3.6 4.3 6.3 7.7 6.3 11A6.3 6.3 0 0 1 12 19.5 6.3 6.3 0 0 1 5.7 13.2c0-3.3 2.7-6.7 6.3-11zm-1 7.4-1 2.6-2.6 1 2.6 1 1 2.6 1-2.6 2.6-1-2.6-1z"/></svg>`;
-
-/* ---------- images ---------- */
-// Images are optional. A missing file keeps its slot and shows a labelled placeholder,
-// so the layout never collapses while you are still generating them.
-const EXT = ["webp", "jpg", "jpeg", "png"];
-export function img(name, alt, cls = "") {
-  if (!name) return `<div class="ph ${cls}">${esc(alt || "image")}</div>`;
-  const base = String(name).replace(/^v1\//, "");
-  const srcs = EXT.map((e) => `/assets/images/${base}.${e}`);
-  return `<img src="${attr(srcs[0])}" alt="${attr(alt || "")}" loading="lazy" decoding="async" class="${attr(cls)}"
-    data-fallbacks="${attr(srcs.slice(1).join("|"))}" data-ph="${attr(alt || base)}" onerror="window.__imgFallback(this)">`;
-}
-
-/* ---------- small helpers ---------- */
-export const stars = (n = 5) => `<div class="stars" aria-label="${n} out of 5">${"★".repeat(n)}</div>`;
-export const initials = (name) => String(name).split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase();
-export const tickList = (items) => `<ul class="checks">${items.map((i) => `<li>${esc(i)}</li>`).join("")}</ul>`;
-export const dotList = (items) => `<ul class="dots">${items.map((i) => `<li>${esc(i)}</li>`).join("")}</ul>`;
-export const chips = (items) => `<div class="chips">${items.map((i) => `<span class="chip">${esc(i)}</span>`).join("")}</div>`;
-export const sectionHead = (eyebrow, title, text, center = true) => `
-  <div class="head ${center ? "center" : ""}">
-    ${eyebrow ? `<p class="eyebrow">${esc(eyebrow)}</p>` : ""}
-    <h2 class="h2">${esc(title)}</h2>
-    ${text ? `<p class="lead" style="margin-top:12px">${esc(text)}</p>` : ""}
-  </div>`;
-
-/* ---------- header ---------- */
-export function header(T, services, route) {
-  const lang = T.lang;
-  const P = (p) => path(lang, p);
-  const other = lang === "ar" ? "en" : "ar";
-  // The language switch keeps you on the same page.
-  const switchHref = path(other, route.pathNoLang);
-  const navItem = (key, p) => `<a href="${attr(P(p))}" data-link ${route.page === (p || "home") ? 'aria-current="page"' : ""}>${esc(T.nav[key])}</a>`;
-
-  const serviceLinks = services.map((s) => `<a href="${attr(P("services/" + s.slug))}" data-link><span class="dd__ico">${s.icon}</span>${esc(s.name)}</a>`).join("");
-
-  return `
-  <a class="skip" href="#main">${esc(T.header.skip)}</a>
-  <div class="topbar"><div class="wrap">
-    <span>${ICON.pin} ${esc(T.address)}</span>
-    <a class="topbar__hide" href="${attr(S.telLink)}">${esc(S.PHONE)}</a>
-    <a class="topbar__hide" href="${attr(S.whatsappLink())}" target="_blank" rel="noopener">${esc(T.header.whatsapp)}</a>
-    <a class="sp" href="${attr(switchHref)}" data-link hreflang="${other}" title="${attr(T.switchLabel)}">${esc(T.switchTo)}</a>
-  </div></div>
-
-  <header class="site-head"><div class="wrap">
-    <a class="logo" href="${attr(P())}" data-link>
-      <span class="logo__mark">${logoMark}</span>
-      <span><span class="logo__name">${esc(T.brand)}</span><br><span class="logo__sub">${esc(T.suffix)}</span></span>
-    </a>
-
-    <nav class="nav" aria-label="${attr(T.nav.services)}">
-      <div class="dd" data-dd>
-        <button type="button" data-dd-btn aria-expanded="false">${esc(T.nav.services)} ${ICON.chevron}</button>
-        <div class="dd__panel">
-          ${serviceLinks}
-          <div class="sep"></div>
-          <a href="${attr(P("services"))}" data-link><span class="dd__ico">${ICON.spark}</span>${esc(T.header.viewAll)}</a>
-        </div>
-      </div>
-      ${navItem("about", "about")}
-      ${navItem("how", "how-it-works")}
-      ${navItem("areas", "areas")}
-      ${navItem("faq", "faq")}
-      ${navItem("contact", "contact")}
-    </nav>
-
-    <div class="head__right">
-      <a class="btn btn--primary btn--sm head__cta" href="${attr(P("quote"))}" data-link>${esc(T.header.freeQuote)}</a>
-      <button class="iconbtn" data-theme-btn type="button" title="${attr(T.header.theme)}" aria-label="${attr(T.header.theme)}">${ICON.sun}</button>
-      <button class="iconbtn burger" data-drawer-btn type="button" aria-label="${attr(T.header.openMenu)}" aria-expanded="false">${ICON.menu}</button>
-    </div>
-  </div></header>
-
-  <div class="drawer" data-drawer aria-hidden="true">
-    <div class="drawer__veil" data-drawer-close></div>
-    <div class="drawer__panel" role="dialog" aria-modal="true" aria-label="${attr(T.nav.home)}">
-      <div class="drawer__top">
-        <a class="logo" href="${attr(P())}" data-link><span class="logo__mark">${logoMark}</span><span class="logo__name">${esc(T.brand)}</span></a>
-        <button class="iconbtn" data-drawer-close type="button" aria-label="${attr(T.header.closeMenu)}">${ICON.close}</button>
-      </div>
-      <a href="${attr(P())}" data-link>${esc(T.nav.home)}</a>
-      <a href="${attr(P("services"))}" data-link>${esc(T.nav.services)}</a>
-      <a href="${attr(P("about"))}" data-link>${esc(T.nav.about)}</a>
-      <a href="${attr(P("how-it-works"))}" data-link>${esc(T.nav.how)}</a>
-      <a href="${attr(P("areas"))}" data-link>${esc(T.nav.areas)}</a>
-      <a href="${attr(P("faq"))}" data-link>${esc(T.nav.faq)}</a>
-      <a href="${attr(P("contact"))}" data-link>${esc(T.nav.contact)}</a>
-      <div class="sep"></div>
-      <p class="drawer__label">${esc(T.nav.services)}</p>
-      ${services.map((s) => `<a href="${attr(P("services/" + s.slug))}" data-link><span class="dd__ico">${s.icon}</span>${esc(s.name)}</a>`).join("")}
-      <div class="sep"></div>
-      <a href="${attr(switchHref)}" data-link hreflang="${other}">${ICON.globe} ${esc(T.switchTo)}</a>
-      <a class="btn btn--primary btn--block" style="margin-top:10px" href="${attr(P("quote"))}" data-link>${esc(T.header.freeQuote)}</a>
-    </div>
-  </div>`;
-}
-
-/* ---------- breadcrumb ---------- */
-export const crumb = (T, label) => `
-  <div class="wrap"><nav class="crumb" aria-label="Breadcrumb">
-    <a href="${attr(path(T.lang))}" data-link>${esc(T.crumbHome)}</a><span>/</span>${esc(label)}
-  </nav></div>`;
-
-/* ---------- closing CTA band ---------- */
-export const ctaBand = (T, title) => `
-  <section class="section cta-band"><div class="wrap center">
-    <h2 class="h2">${esc(title || T.cta.title)}</h2>
-    <p style="margin-top:12px">${esc(T.cta.text)}</p>
-    <div class="row" style="justify-content:center;margin-top:26px">
-      <a class="btn btn--primary btn--lg" href="${attr(path(T.lang, "quote"))}" data-link>${esc(T.cta.quote)}</a>
-      <a class="btn btn--ghost btn--lg" href="${attr(S.whatsappLink())}" target="_blank" rel="noopener">${ICON.whatsapp} ${esc(T.cta.whatsapp)}</a>
-    </div>
-  </div></section>`;
-
-/* ---------- footer ---------- */
-export function footer(T, services, areas) {
-  const P = (p) => path(T.lang, p);
-  const year = new Date().getFullYear();
-  return `
-  <footer class="site-foot"><div class="wrap">
-    <div class="foot__grid">
-      <div class="foot__col">
-        <a class="logo" href="${attr(P())}" data-link style="margin-bottom:14px">
-          <span class="logo__mark">${logoMark}</span>
-          <span><span class="logo__name">${esc(T.brand)}</span><br><span class="logo__sub">${esc(T.suffix)}</span></span>
-        </a>
-        <p class="muted" style="font-size:.93rem;max-width:34ch">${esc(T.tagline)}</p>
-        <ul class="checks" style="margin-top:14px">${T.footer.badges.map((b) => `<li>${esc(b)}</li>`).join("")}</ul>
-        <div class="row" style="margin-top:18px">
-          <a class="btn btn--wa btn--sm" href="${attr(S.whatsappLink())}" target="_blank" rel="noopener">${ICON.whatsapp} ${esc(T.header.whatsapp)}</a>
-          <a class="btn btn--ghost btn--sm" href="${attr(S.telLink)}">${ICON.phone} ${esc(T.header.call)}</a>
-        </div>
-      </div>
-
-      <div class="foot__col">
-        <h4>${esc(T.footer.services)}</h4>
-        <ul>${services.map((s) => `<li><a href="${attr(P("services/" + s.slug))}" data-link>${esc(s.name)}</a></li>`).join("")}</ul>
-      </div>
-
-      <div class="foot__col">
-        <h4>${esc(T.footer.company)}</h4>
-        <ul>
-          <li><a href="${attr(P())}" data-link>${esc(T.nav.home)}</a></li>
-          <li><a href="${attr(P("about"))}" data-link>${esc(T.nav.about)}</a></li>
-          <li><a href="${attr(P("how-it-works"))}" data-link>${esc(T.nav.how)}</a></li>
-          <li><a href="${attr(P("areas"))}" data-link>${esc(T.nav.areas)}</a></li>
-          <li><a href="${attr(P("faq"))}" data-link>${esc(T.nav.faq)}</a></li>
-          <li><a href="${attr(P("contact"))}" data-link>${esc(T.nav.contact)}</a></li>
-          <li><a href="${attr(P("quote"))}" data-link>${esc(T.footer.freeQuote)}</a></li>
-        </ul>
-        <h4 style="margin-top:22px">${esc(T.footer.areas)}</h4>
-        <p class="muted" style="font-size:.92rem">
-          ${areas.slice(0, 6).map(esc).join(", ")} ${T.lang === "ar" ? "و" : "and "}<a href="${attr(P("areas"))}" data-link>${esc(T.footer.allCity)}</a>
-        </p>
-      </div>
-
-      <div class="foot__col">
-        <h4>${esc(T.footer.contact)}</h4>
-        <dl class="foot__dl">
-          <div><dt>${esc(T.footer.phone)}</dt><dd><a href="${attr(S.telLink)}">${esc(S.PHONE)}</a></dd></div>
-          <div><dt>${esc(T.header.whatsapp)}</dt><dd><a href="${attr(S.whatsappLink())}" target="_blank" rel="noopener">${esc(S.PHONE)}</a></dd></div>
-          <div><dt>${esc(T.footer.address)}</dt><dd>${esc(T.address)}</dd></div>
-          <div><dt>${esc(T.footer.hours)}</dt><dd>${esc(T.hours)}</dd></div>
-          <div><dt>${esc(T.footer.payment)}</dt><dd>${esc(T.payment)}</dd></div>
-        </dl>
-      </div>
-    </div>
-
-    <div class="foot__bar">
-      <span>${esc(T.footer.rights(T.company, year))}</span>
-      <span class="row" style="gap:16px">
-        <a href="${attr(P("contact"))}" data-link>${esc(T.nav.contact)}</a>
-        <a href="#top" data-top>${esc(T.footer.top)}</a>
-      </span>
-    </div>
-  </div></footer>
-
-  <nav class="mbar" aria-label="${attr(T.nav.contact)}">
-    <a href="${attr(S.telLink)}">${ICON.phone}<span>${esc(T.mobileBar.call)}</span></a>
-    <a href="${attr(S.whatsappLink())}" target="_blank" rel="noopener">${ICON.whatsapp}<span>${esc(T.mobileBar.whatsapp)}</span></a>
-    <a class="is-cta" href="${attr(path(T.lang, "quote"))}" data-link>${ICON.quote}<span>${esc(T.mobileBar.quote)}</span></a>
+/* ---------- blocks (components/v1/blocks.js) ---------- */
+export function breadcrumbs(biz, items) {
+  const T = t(biz.lang);
+  return `<nav class="crumbs" aria-label="Breadcrumb">
+    <a href="${esc(link(biz))}" data-link>${esc(T.nav.home)}</a>
+    ${items.map((it) => `<span><span aria-hidden="true"> / </span>${
+      it.path ? `<a href="${esc(link(biz, it.path))}" data-link>${esc(it.label)}</a>` : `<span aria-current="page">${esc(it.label)}</span>`
+    }</span>`).join("")}
   </nav>`;
 }
+
+export function pageHero(biz, { crumbs, eyebrow, title, lead, image, imageLabel, imageFallback, children = "" }) {
+  return `<section class="page-hero ${image ? "page-hero--image" : ""}">
+    <div class="container page-hero__inner">
+      <div class="page-hero__copy">
+        ${breadcrumbs(biz, crumbs)}
+        ${eyebrow ? `<span class="eyebrow">${esc(eyebrow)}</span>` : ""}
+        <h1>${esc(title)}</h1>
+        ${lead ? `<p class="page-hero__lead">${esc(lead)}</p>` : ""}
+        ${children}
+      </div>
+      ${image ? imageSlot(image, imageLabel || title, { className: "page-hero__img", fallback: imageFallback, priority: true }) : ""}
+    </div>
+  </section>`;
+}
+
+export function ctaBand(biz, title, text) {
+  const C = t(biz.lang).cta;
+  return `<section class="cta"><div class="container cta__inner">
+    <div><h2>${esc(title || C.title)}</h2><p>${esc(text || C.text)}</p></div>
+    <div class="cta__btns">
+      <a class="btn btn--white" href="${esc(link(biz, "/quote"))}" data-link>${esc(C.quote)}</a>
+      <a class="btn btn--whatsapp" href="${esc(whatsappLink(null, biz.whatsapp))}" target="_blank" rel="noreferrer">${WhatsAppIcon()} ${esc(C.whatsapp)}</a>
+    </div>
+  </div></section>`;
+}
+
+export const sectionHead = (eyebrow, title, text, align = "center") => `
+  <div class="section__head ${align === "left" ? "section__head--left" : ""}">
+    ${eyebrow ? `<span class="eyebrow">${esc(eyebrow)}</span>` : ""}
+    <h2>${esc(title)}</h2>
+    ${text ? `<p class="muted">${esc(text)}</p>` : ""}
+  </div>`;
+
+export const serviceCard = (biz, s) => `
+  <a href="${esc(link(biz, `/services/${s.slug}`))}" data-link class="service">
+    ${imageSlot(`v1/service-${s.key}`, s.name, { className: "service__img" })}
+    <div class="service__body">
+      <h3><span aria-hidden="true">${s.icon}</span> ${esc(s.name)}</h3>
+      <p>${esc(s.short)}</p>
+      <span class="service__link">${esc(t(biz.lang).card.learnMore)}</span>
+    </div>
+  </a>`;
+
+export const initials = (name) => String(name).split(" ").map((w) => w[0]).join("");
+
+export const reviews = (list) => `<div class="reviews">${list.map((r) => `
+  <figure class="review">
+    <div class="stars">★★★★★</div>
+    <blockquote>“${esc(r.text)}”</blockquote>
+    <figcaption><span class="avatar">${esc(initials(r.name))}</span><span><b>${esc(r.name)}</b><br>${esc(r.area)}</span></figcaption>
+  </figure>`).join("")}</div>`;
+
+export const faqList = (items) => `<div class="faq-list">${items.map((f) => `
+  <details><summary>${esc(f.q)}</summary><p>${esc(f.a)}</p></details>`).join("")}</div>`;
+
+export function photoCard(image, label, { href, className = "", body = "" }) {
+  const inner = `${imageSlot(image, label, { className: "photo-card__img" })}
+    <span class="photo-card__shade" aria-hidden="true"></span>
+    <div class="photo-card__body">${body}</div>`;
+  return href
+    ? `<a href="${esc(href)}" data-link class="photo-card ${esc(className)}">${inner}</a>`
+    : `<div class="photo-card ${esc(className)}">${inner}</div>`;
+}
+
+export const stepCards = (steps) => `<div class="steps">${steps.map((s) =>
+  photoCard(s.image, s.title, { className: "photo-card--step", body: `<span class="photo-card__n">${esc(s.n)}</span><h4>${esc(s.title)}</h4><p>${esc(s.text)}</p>` })
+).join("")}</div>`;
+
+export const reasonCards = (reasons, className = "") => `<div class="reasons ${esc(className)}">${reasons.map((r) =>
+  photoCard(r.image, r.title, { className: "photo-card--reason", body: `<span class="photo-card__icon" aria-hidden="true">${r.icon}</span><h4>${esc(r.title)}</h4><p>${esc(r.text)}</p>` })
+).join("")}</div>`;
+
+export const beforeAfter = (T) => `
+  <div class="ba" style="--pos:50%" dir="ltr">
+    <div class="ba__layer">${imageSlot("v1/after", T.ba.afterImg)}</div>
+    <div class="ba__layer ba__before">${imageSlot("v1/before", T.ba.beforeImg)}</div>
+    <span class="ba__tag ba__tag--l">${esc(T.ba.before)}</span>
+    <span class="ba__tag ba__tag--r">${esc(T.ba.after)}</span>
+    <div class="ba__handle" aria-hidden="true"><span>⟷</span></div>
+    <input type="range" min="0" max="100" value="50" aria-label="${esc(T.ba.drag)}">
+  </div>`;

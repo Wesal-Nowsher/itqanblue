@@ -1,0 +1,4 @@
+/* Next supplied these through next/font; the stylesheet expects them to already exist.
+   Loaded before styles.css so it sets the base only and overrides nothing. */
+:root { --font-ar: "IBM Plex Sans Arabic"; }
+body { font-family: "Plus Jakarta Sans", sans-serif; margin: 0; }
