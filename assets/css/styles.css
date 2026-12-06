@@ -516,6 +516,10 @@ a.contact-card:hover { border-color: var(--teal); box-shadow: var(--shadow); }
 /* Responsive clean-up: each action appears once per screen size */
 .mobile-menu__theme { display: none; }
 .site:has(.mobile-menu.is-open) .mobile-bar { display: none; }
+/* Opening the menu sets body{overflow:hidden}, which takes the header out of its
+   scrollport, so a sticky header scrolls off and the close button goes with it.
+   Pin it while the menu is open. */
+.site:has(.mobile-menu.is-open) .nav { position: fixed; top: 0; left: 0; right: 0; }
 @media (max-width: 600px) {
   .nav__wa, .nav__call { display: none !important; }
   .topbar__wa { display: none; }
