@@ -5,3 +5,20 @@
   from = "/*"
   to = "/index.html"
   status = 200
+
+# The filenames carry no content hash, so the code must always be revalidated.
+# Otherwise a visitor keeps an old build's JS or CSS and sees a broken hybrid.
+[[headers]]
+  for = "/assets/js/*"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+
+[[headers]]
+  for = "/assets/css/*"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+
+[[headers]]
+  for = "/assets/images/*"
+  [headers.values]
+    Cache-Control = "public, max-age=86400"
